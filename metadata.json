@@ -1,0 +1,6 @@
+{
+  "name": "Sistema de Gerenciamento de Estoque Classe VIII",
+  "description": "Sistema completo para controle de materiais farmacêuticos, odontológicos e hospitalares integrado ao Google Planilhas.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": []
+}
