@@ -1,56 +1,57 @@
--- SQL para Configuração do Banco de Dados no Supabase (Classe VIII)
+-- SQL Otimizado para Supabase (Sistema de Estoque Classe VIII)
+-- Use este script no SQL Editor do Supabase
 
--- 1. Tabela de Materiais e Medicamentos
-create table materials (
-  id uuid default gen_random_uuid() primary key,
-  nee text not null unique,
-  sku text,
-  nome text not null,
-  tipo text check (tipo in ('hospitalar', 'farmaceutico', 'odontologico')),
-  categoria text default 'Geral',
-  unidade text,
-  qtd integer default 0,
-  validade date,
-  status text default 'Disponível',
-  localizacao text,
-  lote text,
-  data_cadastro timestamp with time zone default now(),
-  ultima_movimentacao timestamp with time zone default now()
+-- 1. Materiais e Medicamentos
+CREATE TABLE IF NOT EXISTS materials (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  nee TEXT NOT NULL UNIQUE,
+  sku TEXT,
+  nome TEXT NOT NULL,
+  tipo TEXT CHECK (tipo IN ('hospitalar', 'farmaceutico', 'odontologico')),
+  categoria TEXT DEFAULT 'Geral',
+  unidade TEXT,
+  qtd INTEGER DEFAULT 0,
+  validade DATE,
+  status TEXT DEFAULT 'Disponível',
+  localizacao TEXT,
+  lote TEXT,
+  data_cadastro TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  ultima_movimentacao TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
--- 2. Tabela de Movimentações (Entradas/Saídas)
-create table movements (
-  id uuid default gen_random_uuid() primary key,
-  material_id uuid references materials(id),
-  tipo text check (tipo in ('entrada', 'saida', 'ajuste')),
-  quantidade integer not null,
-  operador_id uuid, -- Referência ao auth.users se usar auth
-  motivo text,
-  guias_id text,
-  data_movimentacao timestamp with time zone default now()
+-- 2. Movimentações
+CREATE TABLE IF NOT EXISTS movements (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  material_id UUID REFERENCES materials(id),
+  tipo TEXT CHECK (tipo IN ('entrada', 'saida', 'ajuste')),
+  quantidade INTEGER NOT NULL,
+  operador_id UUID,
+  motivo TEXT,
+  guias_id TEXT,
+  data_movimentacao TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
--- 3. Tabela de Perfis de Usuários (Extensão do Auth)
-create table profiles (
-  id uuid references auth.users on delete cascade primary key,
-  nome text,
-  role text check (role in ('Administrador', 'Operador de Estoque', 'Auditor')),
-  fone text,
-  status text default 'Ativo',
-  updated_at timestamp with time zone default now()
+-- 3. Perfis de Usuário (Integrado com Auth)
+CREATE TABLE IF NOT EXISTS profiles (
+  id UUID REFERENCES auth.users ON DELETE CASCADE PRIMARY KEY,
+  nome TEXT,
+  role TEXT CHECK (role IN ('Administrador', 'Operador de Estoque', 'Auditor')),
+  fone TEXT,
+  status TEXT DEFAULT 'Ativo',
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
--- Habilitar Row Level Security (RLS)
-alter table materials enable row level security;
-alter table movements enable row level security;
-alter table profiles enable row level security;
+-- Habilitar RLS (Row Level Security)
+ALTER TABLE IF EXISTS materials ENABLE ROW LEVEL SECURITY;
+ALTER TABLE IF EXISTS movements ENABLE ROW LEVEL SECURITY;
+ALTER TABLE IF EXISTS profiles ENABLE ROW LEVEL SECURITY;
 
--- Políticas de Exemplo (Acesso total para autenticados)
-create policy "Acesso Total Autenticado" on materials
-  for all using (auth.role() = 'authenticated');
+-- Reset de Políticas (Para evitar erro 'policy already exists')
+DROP POLICY IF EXISTS "Acesso Total Autenticado" ON materials;
+DROP POLICY IF EXISTS "Acesso Total Autenticado" ON movements;
+DROP POLICY IF EXISTS "Acesso Total Autenticado" ON profiles;
 
-create policy "Acesso Total Autenticado" on movements
-  for all using (auth.role() = 'authenticated');
-
-create policy "Acesso Total Autenticado" on profiles
-  for all using (auth.role() = 'authenticated');
+-- Criar Políticas de Acesso (Apenas usuários logados)
+CREATE POLICY "Acesso Total Autenticado" ON materials FOR ALL USING (auth.role() = 'authenticated');
+CREATE POLICY "Acesso Total Autenticado" ON movements FOR ALL USING (auth.role() = 'authenticated');
+CREATE POLICY "Acesso Total Autenticado" ON profiles FOR ALL USING (auth.role() = 'authenticated');
